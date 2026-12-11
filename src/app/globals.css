@@ -1,26 +1,61 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  Design tokens.
+  Cool "registry paper" neutrals, one signal blue for actions and diffs,
+  and functional risk colours. Domains are set in Atkinson Hyperlegible Mono,
+  which was designed so l/1/I and 0/O can't be confused: the exact confusions
+  typosquatters rely on.
+*/
+@theme {
+  --color-paper: #eef1f4;
+  --color-sheet: #ffffff;
+  --color-ink: #17202b;
+  --color-muted: #5b6777;
+  --color-rule: #d3d9e1;
+  --color-signal: #2347d9;
+  --color-signal-soft: #e3e9fd;
+  --color-crit: #c42b2f;
+  --color-crit-soft: #fbe7e7;
+  --color-high: #b5650b;
+  --color-high-soft: #fdf0de;
+  --color-med: #7d6f0e;
+  --color-med-soft: #f6f1d2;
+  --color-low: #3e7b50;
+  --color-low-soft: #e4f1e7;
+
+  --font-sans: "Atkinson Hyperlegible Next", ui-sans-serif, system-ui, sans-serif;
+  --font-domain: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+html {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.domain {
+  font-family: var(--font-domain);
+  font-feature-settings: "zero" 1;
+  letter-spacing: 0.01em;
+}
+
+/* The one orchestrated motion: the active step's marker breathes while the agent works. */
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgb(35 71 217 / 0.35); }
+  100% { box-shadow: 0 0 0 8px rgb(35 71 217 / 0); }
+}
+.is-live { animation: pulse-ring 1.4s ease-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .is-live { animation: none; }
 }

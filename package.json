@@ -1,26 +1,51 @@
 {
   "name": "squatscout",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "NODE_ENV=test vitest run",
+    "eval": "tsx --env-file-if-exists=.env.local scripts/eval.ts"
   },
   "dependencies": {
+    "@ai-sdk/google": "^4.0.138",
+    "@ai-sdk/groq": "^4.0.94",
+    "@ai-sdk/mcp": "^2.0.114",
+    "@ai-sdk/openai": "^4.0.133",
+    "@ai-sdk/react": "^4.0.200",
+    "@fontsource/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
+    "@langfuse/otel": "^6.2.0",
+    "@langfuse/vercel-ai-sdk": "^6.2.0",
+    "@modelcontextprotocol/server": "^2.5.0",
+    "@opentelemetry/api": "^1.9.1",
+    "@vercel/otel": "^2.3.0",
+    "ai": "^7.1.4",
+    "mcp-handler": "^2.5.0",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tldts": "^7.6.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^22.20.8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "description": "AI agent that finds lookalike/phishing domains impersonating a brand, verifies them, and prepares human-approved takedown reports.",
+  "engines": {
+    "node": ">=22"
   }
 }

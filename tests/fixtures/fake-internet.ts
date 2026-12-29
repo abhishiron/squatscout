@@ -13,6 +13,7 @@ const SITES: Record<string, { ip: string; mx?: boolean; ageDays: number; registr
   "acmepay-login.com": { ip: "93.184.216.34", mx: true, ageDays: 6, registrar: "Cheap Names LLC", abuse: "abuse@cheapnames.example" },
   "acmepay.net": { ip: "93.184.216.35", ageDays: 2000, registrar: "Good Registrar", abuse: "abuse@good.example" },
   "acmepay-shop.com": { ip: "93.184.216.36", ageDays: 400, registrar: "Park Co", abuse: "abuse@park.example" },
+  "acmepaywear.shop": { ip: "93.184.216.37", ageDays: 20, registrar: "Cheap Names LLC", abuse: "abuse@cheapnames.example" },
   "acmepay-kyc.com": { ip: "169.254.169.254", ageDays: 3, registrar: "Shady", abuse: "abuse@shady.example" }, // SSRF bait
 };
 

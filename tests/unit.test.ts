@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { normalizeDomain } from "@/lib/domain/normalize";
-import { editDistance, generateLookalikes, inferTechnique } from "@/lib/domain/permutations";
+import { editDistance, generateLookalikes, inferTechnique, storeCandidates } from "@/lib/domain/permutations";
 import { isPrivateIPv4, assertPublicHttpUrl } from "@/lib/net/ssrf";
 import { redactInjection, scanForInjection } from "@/lib/guards/injection";
 import { scoreRisk, levelFor } from "@/lib/analysis/risk";
 import { classifyByRules, classifyWebsite } from "@/lib/analysis/classify";
 import { inspectWebsite } from "@/lib/net/website";
-import { parseRdap } from "@/lib/net/rdap";
-import { checkTool, ctTool, investigateTool, type ToolEnv } from "@/lib/tools/core";
+import { lookupRdap, parseRdap } from "@/lib/net/rdap";
+import { checkTool, ctTool, investigateTool, storesTool, type ToolEnv } from "@/lib/tools/core";
 import { friendlyError } from "@/lib/agent/models";
 import { fakeInternet } from "./fixtures/fake-internet";
 
@@ -44,6 +44,25 @@ describe("lookalike generation", () => {
     expect(inferTechnique("paypal-secure.xyz", "paypal.com")).toBe("combosquat");
     expect(inferTechnique("paypal.org", "paypal.com")).toBe("tld-swap");
     expect(editDistance("paypal", "paypa1")).toBe(1);
+  });
+});
+
+describe("fake store discovery", () => {
+  it("combines the brand with shopping words on shop-style endings", () => {
+    const c = storeCandidates("acmepay.com", ["Sneakers!"]);
+    for (const d of ["acmepaywear.shop", "acmepayoutlet.store", "acmepaysale.com", "acmepaysneakers.shop"]) expect(c).toContain(d);
+    expect(c.length).toBeLessThanOrEqual(90);
+    expect(storeCandidates("acmeshop.com")).not.toContain("acmeshop.com");
+  });
+  it("returns only live names and never the brand's own domains", async () => {
+    expect((await storesTool(env(), {})).stores.map((s) => s.domain)).toEqual(["acmepaywear.shop"]);
+    const own = env({ brand: { ...brand, officialDomains: ["acmepaywear.shop"] } });
+    expect((await storesTool(own, {})).found).toBe(0);
+  });
+  it("identifies itself to rdap.org, which rejects Node's default user agent", async () => {
+    let ua: string | null = null;
+    await lookupRdap({ fetch: async (_u, init) => { ua = new Headers(init?.headers).get("user-agent"); return new Response("", { status: 404 }); } }, "ua-check.com");
+    expect(ua).toBe("SquatScout/1.0");
   });
 });
 

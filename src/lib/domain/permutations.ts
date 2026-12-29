@@ -153,6 +153,20 @@ export function generateLookalikes(domain: string, opts: GenerateOptions = {}): 
   return { original, totalGenerated: all.length, byTechnique, candidates: picked };
 }
 
+// Fake shops copy a brand's store under brand + shopping word, often on a shop-style ending.
+export const STORE_WORDS = ["shop", "store", "outlet", "sale", "sell", "wear", "apparel", "official", "online", "clothing", "shoes", "usa", "uk", "us", "hq", "merch", "mode", "deals", "clearance", "fashion", "discount", "buy", "india"];
+const STORE_TLDS = ["shop", "store", "com"];
+
+/** Brand + shopping word on shop-style endings, e.g. acmewear.shop. Pure function, no I/O. */
+export function storeCandidates(domain: string, extraWords: string[] = []): string[] {
+  const { label, domain: original } = splitDomain(domain);
+  const words = [...extraWords.map((w) => w.toLowerCase().replace(/[^a-z0-9]/g, "")).filter(Boolean), ...STORE_WORDS];
+  const out = new Set<string>();
+  for (const tld of STORE_TLDS) for (const w of words) if (VALID_LABEL.test(label + w)) out.add(`${label}${w}.${tld}`);
+  out.delete(original);
+  return [...out];
+}
+
 /** Classic Levenshtein, used for similarity evidence. */
 export function editDistance(a: string, b: string): number {
   const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);

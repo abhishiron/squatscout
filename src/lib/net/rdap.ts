@@ -72,7 +72,7 @@ export async function lookupRdap(deps: NetDeps, domain: string, signal?: AbortSi
   if (hit) return hit;
   try {
     const res = await fetchWithTimeout(deps, `https://rdap.org/domain/${encodeURIComponent(domain)}`, {
-      headers: { accept: "application/rdap+json, application/json" },
+      headers: { accept: "application/rdap+json, application/json", "user-agent": "SquatScout/1.0" }, // rdap.org answers 403 to Node's default user agent
       timeoutMs: 8000,
       redirect: "follow",
       signal,

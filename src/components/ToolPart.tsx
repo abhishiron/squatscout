@@ -12,6 +12,7 @@ const RUNNING_LABEL: Record<string, string> = {
   "tool-generate_lookalikes": "Generating lookalike candidates",
   "tool-search_certificate_logs": "Searching certificate transparency logs",
   "tool-check_registrations": "Checking which candidates are registered",
+  "tool-find_fake_stores": "Looking for fake stores",
   "tool-investigate_domain": "Investigating",
   "tool-file_takedown_report": "Preparing takedown report",
   "tool-submit_report": "Writing the report",
@@ -104,6 +105,26 @@ export function ToolPart({
                   <span className="text-[13px] text-muted">
                     {[r.hasWebsite && "web", r.hasMail && "mail"].filter(Boolean).join(" + ") || "DNS only"}
                   </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      );
+    }
+    case "tool-find_fake_stores": {
+      if (part.state !== "output-available") return null;
+      const o = part.output;
+      return (
+        <div className="text-sm">
+          <p>
+            Checked <b>{o.checked}</b> shop-style names: <b>{o.found}</b> {o.found === 1 ? "has" : "have"} a website.
+          </p>
+          {o.stores.length > 0 && (
+            <ul className="mt-1.5 grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))] gap-x-4 gap-y-0.5">
+              {o.stores.map((s) => (
+                <li key={s.domain}>
+                  <DomainDiff domain={s.domain} brand={brand} />
                 </li>
               ))}
             </ul>

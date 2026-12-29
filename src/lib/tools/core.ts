@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { DomainStringSchema, normalizeDomain, splitDomain } from "../domain/normalize";
-import { generateLookalikes, inferTechnique, Technique } from "../domain/permutations";
+import { generateLookalikes, inferTechnique, storeCandidates, Technique } from "../domain/permutations";
 import { probeRegistration } from "../net/dns";
 import { mapLimit, NetDeps } from "../net/http";
 import { lookupRdap } from "../net/rdap";
@@ -97,6 +97,24 @@ export async function checkTool(env: ToolEnv, input: z.input<typeof CheckInput>,
     errorCount: errors.length,
     registered: registered.map((p) => ({ domain: p.domain, hasWebsite: p.hasWebsite, hasMail: p.hasMail })),
     ...(errors.length ? { failedLookups: errors.slice(0, 5).map((e) => e.domain) } : {}),
+  };
+}
+
+// ---------- find_fake_stores ----------
+export const StoresInput = z.object({
+  extraWords: z.array(z.string().max(20)).max(5).default([]).describe("Extra product words for this brand, e.g. sneakers, towels."),
+});
+/** Generates and DNS-checks shop-style names in one go, so only domains that exist reach the model. */
+export async function storesTool(env: ToolEnv, input: z.input<typeof StoresInput>, signal?: AbortSignal) {
+  const { extraWords } = StoresInput.parse(input);
+  const names = storeCandidates(env.brand.domain, extraWords).filter((d) => !isOfficial(env, d));
+  const probes = await mapLimit(names, 10, (d) => probeRegistration(env.deps, d, signal));
+  const live = probes.filter((p) => p.registered && p.hasWebsite);
+  return {
+    checked: probes.length,
+    found: live.length,
+    errorCount: probes.filter((p) => p.error).length,
+    stores: live.map((p) => ({ domain: p.domain, hasMail: p.hasMail })),
   };
 }
 

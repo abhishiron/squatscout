@@ -14,6 +14,8 @@ import {
   generateTool,
   InvestigateInput,
   investigateTool,
+  StoresInput,
+  storesTool,
   ToolInputError,
   type BrandContext,
   type ToolEnv,
@@ -86,6 +88,12 @@ export function createTools(env: ToolEnv) {
         "Check via DNS which candidate domains are registered, and whether they have a website (A record) or email (MX). Batch up to 80 domains per call.",
       inputSchema: CheckInput,
       execute: (input, { abortSignal }) => checkTool(env, input, abortSignal),
+    }),
+    find_fake_stores: tool({
+      description:
+        "Find live domains made of the brand plus a shopping word (wear, outlet, sale...) on .shop, .store and .com. Already DNS-checked: returned domains exist and have a website.",
+      inputSchema: StoresInput,
+      execute: (input, { abortSignal }) => storesTool(env, input, abortSignal),
     }),
     investigate_domain: tool({
       description: `Deep-check ONE registered domain: RDAP registration data (age, registrar, abuse contact), a safe website inspection, website classification, and a deterministic risk score with factors. Budget: ${MAX_INVESTIGATIONS} per run. Call several in parallel.`,

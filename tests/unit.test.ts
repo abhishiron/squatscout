@@ -8,6 +8,7 @@ import { classifyByRules, classifyWebsite } from "@/lib/analysis/classify";
 import { inspectWebsite } from "@/lib/net/website";
 import { parseRdap } from "@/lib/net/rdap";
 import { checkTool, ctTool, investigateTool, type ToolEnv } from "@/lib/tools/core";
+import { friendlyError } from "@/lib/agent/models";
 import { fakeInternet } from "./fixtures/fake-internet";
 
 const brand = { domain: "acmepay.com", name: "AcmePay", officialDomains: [] as string[], keywords: [] as string[] };
@@ -171,5 +172,20 @@ describe("tool layer", () => {
   });
   it("refuses to investigate the brand's own domain", async () => {
     await expect(investigateTool(env(), { domain: "acmepay.com" })).rejects.toThrow(/official/);
+  });
+});
+
+describe("friendlyError", () => {
+  it("names the provider and shows its own words when it is overloaded (503)", () => {
+    const gemini503 = Object.assign(new Error("This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later."), { statusCode: 503 });
+    const msg = friendlyError(gemini503, "google:gemini-3.5-flash-lite");
+    expect(msg).toContain("Google Gemini is overloaded");
+    expect(msg).toContain("503: This model is currently experiencing high demand");
+    expect(msg).toContain("not a SquatScout bug");
+    // Detected from the text alone too (no statusCode on the error)
+    expect(friendlyError(new Error("This model is currently experiencing high demand."), "groq:x")).toContain("Groq is overloaded");
+  });
+  it("keeps the generic message for unknown errors", () => {
+    expect(friendlyError(new Error("boom"))).toMatch(/unexpected error/);
   });
 });

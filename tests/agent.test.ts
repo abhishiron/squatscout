@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MockLanguageModelV4 } from "ai/test";
-import type { ModelMessage, ToolApprovalResponse } from "ai";
+import { simulateReadableStream, type ModelMessage, type ToolApprovalResponse } from "ai";
+import type { LanguageModelV4StreamPart } from "@ai-sdk/provider";
 import { createInvestigationAgent } from "@/lib/agent/agent";
 import { MAX_STEPS } from "@/lib/agent/prompt";
 import type { TraceEvent } from "@/lib/agent/schemas";
@@ -153,5 +154,29 @@ describe("investigation agent (scripted model)", () => {
     expect(reqs.every((p) => p.isAutomatic)).toBe(true);
     const denied = r.steps.flatMap((s) => s.content).filter((p) => p.type === "tool-result" && p.toolName === "file_takedown_report");
     expect(denied).toHaveLength(0); // nothing executed
+  });
+
+  it("retries a step when the provider sends 503 mid-stream (Gemini 'high demand')", async () => {
+    let calls = 0;
+    const model = new MockLanguageModelV4({
+      doStream: async () => ({
+        stream: simulateReadableStream<LanguageModelV4StreamPart>({
+          chunks:
+            ++calls === 1
+              ? [{ type: "stream-start", warnings: [] }, { type: "error", error: { message: "This model is currently experiencing high demand.", code: 503, status: "UNAVAILABLE" } }]
+              : [
+                  { type: "stream-start", warnings: [] },
+                  { type: "text-start", id: "t" },
+                  { type: "text-delta", id: "t", delta: "recovered" },
+                  { type: "text-end", id: "t" },
+                  { type: "finish", finishReason: { unified: "stop", raw: undefined }, usage },
+                ],
+        }),
+      }),
+    });
+    const agent = createInvestigationAgent({ brand, priorFindings: [] }, { agentModel: { model, id: "m" }, fastModel: null, net: fakeInternet() });
+    const r = await agent.stream({ prompt: "go" });
+    expect(await r.text).toBe("recovered");
+    expect(calls).toBe(2);
   });
 });

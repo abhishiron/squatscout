@@ -1,6 +1,6 @@
 import { createAgentUIStream, createUIMessageStream, createUIMessageStreamResponse, type InferUIMessageChunk } from "ai";
 import { createInvestigationAgent } from "@/lib/agent/agent";
-import { getModels, ModelConfigError } from "@/lib/agent/models";
+import { friendlyError, getModels, ModelConfigError } from "@/lib/agent/models";
 import { AgentRequestSchema, type RunMetadata, type TraceEvent } from "@/lib/agent/schemas";
 import type { SquatUIMessage } from "@/lib/agent/ui-types";
 import { scanForInjection } from "@/lib/guards/injection";
@@ -101,12 +101,12 @@ export async function POST(req: Request) {
         },
         onError: (error) => {
           log("run.error", { runId, error: String((error as Error)?.message ?? error) });
-          return friendlyError(error);
+          return friendlyError(error, models.agent.id);
         },
       });
       writer.merge(agentStream as unknown as ReadableStream<InferUIMessageChunk<SquatUIMessage>>);
     },
-    onError: (error) => friendlyError(error),
+    onError: (error) => friendlyError(error, models.agent.id),
     onEnd: () => log("run.end", { runId, ms: Date.now() - startedAt, inTok, outTok, steps }),
   });
 
@@ -117,14 +117,4 @@ function extractUserText(m: unknown): string[] {
   const msg = m as { role?: string; parts?: Array<{ type?: string; text?: string }> };
   if (msg?.role !== "user" || !Array.isArray(msg.parts)) return [];
   return msg.parts.filter((p) => p?.type === "text" && typeof p.text === "string").map((p) => p.text!.slice(0, 2000));
-}
-
-/** Errors shown to users: helpful, but never leak keys, stack traces or provider internals. */
-function friendlyError(error: unknown): string {
-  const msg = String((error as Error)?.message ?? error);
-  if (/429|rate.?limit|quota|RESOURCE_EXHAUSTED/i.test(msg)) return "The AI provider is rate-limiting requests (free tier). Wait a minute and press Retry.";
-  if (/api key|401|403|permission/i.test(msg)) return "The AI provider rejected the server's API key. Check the deployment configuration.";
-  if (/abort/i.test(msg)) return "Run stopped.";
-  if (/timeout|timed out/i.test(msg)) return "A step timed out. Press Retry to continue.";
-  return "The agent hit an unexpected error. Press Retry; details are in the server logs.";
 }

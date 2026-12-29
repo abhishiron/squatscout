@@ -160,6 +160,9 @@ export function createInvestigationAgent(run: AgentRunInput, deps: AgentDeps) {
     tools,
     temperature: 0.2,
     maxRetries: 3, // exponential backoff on 429/5xx, which free tiers hit often
+    // Gemini sends "503 high demand" mid-stream, which maxRetries doesn't cover: rerun just the failed step (2s, 4s, 8s backoff).
+    // shortcut: ToolLoopAgentSettings doesn't type streamRetries yet (ai 7.1.4) but forwards it to streamText; spread it in until the type catches up.
+    ...{ streamRetries: 3 },
     stopWhen: [isStepCount(MAX_STEPS), reportAccepted],
 
     // Human-in-the-loop with a server-side policy in front of it.

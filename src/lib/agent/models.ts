@@ -50,6 +50,24 @@ export function resolveModel(spec: string): { model: LanguageModel; id: string }
   }
 }
 
+const PROVIDER_NAMES: Record<string, string> = { google: "Google Gemini", groq: "Groq", openai: "OpenAI" };
+
+/** Errors shown to users: helpful, but never leak keys, stack traces or provider internals. */
+export function friendlyError(error: unknown, modelSpec = ""): string {
+  const msg = String((error as Error)?.message ?? error);
+  const provider = PROVIDER_NAMES[modelSpec.split(":")[0]] ?? "The AI provider";
+  const status = (error as { statusCode?: unknown })?.statusCode;
+  if (/429|rate.?limit|quota|RESOURCE_EXHAUSTED/i.test(msg)) return "The AI provider is rate-limiting requests (free tier). Wait a minute and press Retry.";
+  // Upstream overload: say plainly it's the provider's outage, not this app, and show their own words.
+  if (status === 503 || status === 529 || /high demand|overloaded/i.test(msg) || /\b503\b|UNAVAILABLE/.test(msg)) {
+    return `${provider} is overloaded right now (503: ${msg.slice(0, 200)}). This is a temporary outage on ${provider}'s side, not a SquatScout bug. SquatScout already retried automatically; wait a minute and press Retry.`;
+  }
+  if (/api key|401|403|permission/i.test(msg)) return "The AI provider rejected the server's API key. Check the deployment configuration.";
+  if (/abort/i.test(msg)) return "Run stopped.";
+  if (/timeout|timed out/i.test(msg)) return "A step timed out. Press Retry to continue.";
+  return "The agent hit an unexpected error. Press Retry; details are in the server logs.";
+}
+
 export function getModels() {
   return {
     agent: resolveModel(process.env.AGENT_MODEL || DEFAULT_AGENT_MODEL),
